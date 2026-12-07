@@ -163,3 +163,30 @@ export function CloseIcon({ className = 'w-4 h-4' }) {
     </svg>
   );
 }
+
+export function GridIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="1.5" />
+      <path d="M9.2 3.5v17M14.8 3.5v17M3.5 9.2h17M3.5 14.8h17" />
+    </svg>
+  );
+}
+
+export function PhotoIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <circle cx="8.5" cy="9.5" r="1.5" />
+      <path d="m20.5 16-4.5-4.5-5.5 5.5-2.5-2.5-4.5 4.5" />
+    </svg>
+  );
+}
+
+export function CarouselStackIcon({ className = 'w-4 h-4' }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+      <path d="M7 4a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7Zm13 4.5V17a4.5 4.5 0 0 1-4.5 4.5H8.5A2.5 2.5 0 0 0 11 23h6.5A5.5 5.5 0 0 0 23 17.5V11a2.5 2.5 0 0 0-3-2.5Z" />
+    </svg>
+  );
+}

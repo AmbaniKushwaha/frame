@@ -1,8 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest, resolveMediaUrl } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import { CloseIcon, ReelsIcon, SettingsGearIcon } from '../components/Icons';
+import {
+  CarouselStackIcon,
+  CloseIcon,
+  GridIcon,
+  PhotoIcon,
+  PlusIcon,
+  ReelsIcon,
+  SettingsGearIcon,
+} from '../components/Icons';
 import PostCard from '../components/PostCard';
 import UserListModal from '../components/UserListModal';
 
@@ -22,6 +30,7 @@ export default function ProfilePage() {
   const [followBusy, setFollowBusy] = useState(false);
   const [modalMode, setModalMode] = useState(null);
   const [activePost, setActivePost] = useState(null);
+  const [activeTab, setActiveTab] = useState('all');
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
@@ -30,6 +39,7 @@ export default function ProfilePage() {
     setLoading(true);
     setError('');
     setActivePost(null);
+    setActiveTab('all');
     apiRequest(`/api/users/${encodeURIComponent(username)}`)
       .then((data) => {
         if (!active) return;
@@ -61,6 +71,12 @@ export default function ProfilePage() {
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [menuOpen]);
+
+  const filteredPosts = useMemo(() => {
+    if (activeTab === 'reels') return posts.filter((p) => Boolean(p.isVideo && p.video));
+    if (activeTab === 'photos') return posts.filter((p) => !p.isVideo);
+    return posts;
+  }, [posts, activeTab]);
 
   const handleToggleFollow = async () => {
     if (!profile || followBusy) return;
@@ -113,7 +129,7 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
+      <div className="max-w-[680px] mx-auto rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
         Loading profile...
       </div>
     );
@@ -127,140 +143,242 @@ export default function ProfilePage() {
     );
   }
 
+  const followersCount = profile.followersCount ?? followersList.length;
+  const followingCount = profile.followingCount ?? followingList.length;
+
   return (
-    <div className="max-w-3xl mx-auto space-y-6">
-      <section className="rounded-[20px] border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-7 shadow-[var(--shadow)]">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-          <img
-            src={resolveMediaUrl(profile.avatar) || '/images/default-avatar.svg'}
-            alt={profile.name}
-            className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border border-[var(--line)] shrink-0"
-          />
-
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h1 className="font-display font-bold text-xl sm:text-2xl truncate">{profile.name}</h1>
-                <p className="text-sm text-[var(--muted)]">@{profile.username}</p>
-              </div>
-
-              {isOwnProfile && (
-                <div className="relative" ref={menuRef}>
+    <div className="max-w-[680px] mx-auto">
+      {/* Top Profile Header Bar */}
+      <div className="flex items-center justify-between px-1 pb-4">
+        <div className="w-9 h-9 flex items-center justify-start">
+          {isOwnProfile ? (
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-label="Account menu"
+                aria-expanded={menuOpen}
+                className="w-9 h-9 rounded-full grid place-items-center text-[var(--ink)] hover:bg-[var(--surface-soft)] transition-colors"
+              >
+                <SettingsGearIcon className="w-[22px] h-[22px]" />
+              </button>
+              {menuOpen && (
+                <div className="absolute left-0 mt-1.5 w-44 rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-xl py-1.5 z-20 text-sm">
+                  <Link
+                    to="/settings"
+                    onClick={() => setMenuOpen(false)}
+                    className="block px-3.5 py-2 hover:bg-[var(--surface-soft)]"
+                  >
+                    Settings
+                  </Link>
                   <button
                     type="button"
-                    onClick={() => setMenuOpen((prev) => !prev)}
-                    aria-label="Account menu"
-                    className="w-9 h-9 rounded-full grid place-items-center border border-[var(--line)] text-[var(--muted)] hover:bg-[var(--surface-soft)] hover:text-[var(--ink)]"
+                    onClick={handleLogout}
+                    className="w-full text-left px-3.5 py-2 text-red-400 hover:bg-red-500/10"
                   >
-                    <SettingsGearIcon className="w-4 h-4" />
+                    Log out
                   </button>
-                  {menuOpen && (
-                    <div className="absolute right-0 mt-1.5 w-40 rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-xl py-1.5 z-20 text-sm">
-                      <Link
-                        to="/settings"
-                        onClick={() => setMenuOpen(false)}
-                        className="block px-3.5 py-2 hover:bg-[var(--surface-soft)]"
-                      >
-                        Settings
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="w-full text-left px-3.5 py-2 text-red-400 hover:bg-red-500/10"
-                      >
-                        Log out
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
             </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              aria-label="Go back"
+              className="w-9 h-9 rounded-full grid place-items-center text-[var(--ink)] hover:bg-[var(--surface-soft)] transition-colors text-lg"
+            >
+              &larr;
+            </button>
+          )}
+        </div>
 
-            {profile.bio && (
-              <p className="mt-2.5 text-sm leading-relaxed text-[var(--ink)] whitespace-pre-line break-words">
-                {profile.bio}
-              </p>
-            )}
+        <h1 className="font-display font-bold text-[16px] sm:text-[17px] tracking-tight truncate px-2">
+          {profile.username}
+        </h1>
 
-            <div className="mt-4 flex flex-wrap items-center gap-5 text-sm">
-              <div>
-                <span className="font-bold">{posts.length}</span>{' '}
-                <span className="text-[var(--muted)]">{posts.length === 1 ? 'post' : 'posts'}</span>
+        <div className="w-9 h-9 flex items-center justify-end">
+          {isOwnProfile && (
+            <Link
+              to="/posts/new"
+              aria-label="Create post"
+              title="Create post"
+              className="w-9 h-9 rounded-full grid place-items-center text-[var(--ink)] hover:bg-[var(--surface-soft)] transition-colors"
+            >
+              <PlusIcon className="w-[22px] h-[22px]" />
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Avatar + Stats Row */}
+      <section className="px-1 space-y-3.5">
+        <div className="flex items-center gap-6 sm:gap-9">
+          <img
+            src={resolveMediaUrl(profile.avatar) || '/images/default-avatar.svg'}
+            alt={profile.name}
+            className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-[var(--line)] bg-[var(--surface-soft)] shrink-0"
+          />
+
+          <div className="flex-1 min-w-0">
+            <div className="text-[14px] font-semibold text-[var(--ink)] truncate mb-2">
+              {profile.username}
+            </div>
+            <div className="grid grid-cols-3 gap-2 max-w-[300px]">
+              <div className="text-left">
+                <div className="font-bold text-[16px] sm:text-[17px] leading-tight">
+                  {posts.length}
+                </div>
+                <div className="text-xs text-[var(--muted)] whitespace-nowrap">
+                  {posts.length === 1 ? 'post' : 'posts'}
+                </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => setModalMode('followers')}
-                className="hover:underline"
+                className="text-left group"
               >
-                <span className="font-bold">{profile.followersCount ?? followersList.length}</span>{' '}
-                <span className="text-[var(--muted)]">followers</span>
+                <div className="font-bold text-[16px] sm:text-[17px] leading-tight group-hover:underline">
+                  {followersCount}
+                </div>
+                <div className="text-xs text-[var(--muted)] whitespace-nowrap">
+                  {followersCount === 1 ? 'follower' : 'followers'}
+                </div>
               </button>
+
               <button
                 type="button"
                 onClick={() => setModalMode('following')}
-                className="hover:underline"
+                className="text-left group"
               >
-                <span className="font-bold">{profile.followingCount ?? followingList.length}</span>{' '}
-                <span className="text-[var(--muted)]">following</span>
+                <div className="font-bold text-[16px] sm:text-[17px] leading-tight group-hover:underline">
+                  {followingCount}
+                </div>
+                <div className="text-xs text-[var(--muted)] whitespace-nowrap">
+                  following
+                </div>
               </button>
-            </div>
-
-            <div className="mt-4 flex flex-wrap gap-2.5">
-              {isOwnProfile ? (
-                <>
-                  <Link
-                    to="/profile/edit"
-                    className="px-4 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] text-sm font-semibold hover:opacity-90"
-                  >
-                    Edit profile
-                  </Link>
-                  <Link
-                    to="/posts/new"
-                    className="px-4 py-2 rounded-xl bg-[var(--lime)] text-[#191a16] text-sm font-semibold hover:opacity-95"
-                  >
-                    New post
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleToggleFollow}
-                    disabled={followBusy}
-                    className={`px-5 py-2 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60 ${
-                      isFollowing
-                        ? 'border border-[var(--line)] bg-[var(--surface-soft)] text-[var(--ink)] hover:border-red-400/50'
-                        : 'bg-[var(--lime)] text-[#191a16] hover:opacity-95'
-                    }`}
-                  >
-                    {isFollowing ? 'Following' : 'Follow'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleMessageUser}
-                    className="px-5 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface-soft)] text-sm font-semibold hover:opacity-90"
-                  >
-                    Message
-                  </button>
-                </>
-              )}
             </div>
           </div>
         </div>
+
+        {/* Name, Bio & Handle */}
+        <div className="space-y-1">
+          <div className="font-semibold text-[14px] leading-snug">{profile.name}</div>
+          {profile.bio && (
+            <p className="text-[13.5px] leading-relaxed text-[var(--ink)] whitespace-pre-line break-words">
+              {profile.bio}
+            </p>
+          )}
+          <div className="text-[13px] font-medium text-[var(--muted)]">@{profile.username}</div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          {isOwnProfile ? (
+            <>
+              <Link
+                to="/profile/edit"
+                className="py-2 px-3 rounded-[10px] bg-[var(--surface-soft)] border border-[var(--line)] text-[13px] font-semibold text-center text-[var(--ink)] hover:opacity-90 transition-opacity"
+              >
+                Edit Profile
+              </Link>
+              <Link
+                to="/posts/new"
+                className="py-2 px-3 rounded-[10px] bg-[var(--surface-soft)] border border-[var(--line)] text-[13px] font-semibold text-center text-[var(--ink)] hover:opacity-90 transition-opacity"
+              >
+                Share Post
+              </Link>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleToggleFollow}
+                disabled={followBusy}
+                className={`py-2 px-3 rounded-[10px] text-[13px] font-semibold transition-colors disabled:opacity-60 ${
+                  isFollowing
+                    ? 'bg-[var(--surface-soft)] border border-[var(--line)] text-[var(--ink)] hover:border-red-400/50'
+                    : 'bg-[var(--lime)] text-[#191a16] hover:opacity-95'
+                }`}
+              >
+                {isFollowing ? 'Following' : 'Follow'}
+              </button>
+              <button
+                type="button"
+                onClick={handleMessageUser}
+                className="py-2 px-3 rounded-[10px] bg-[var(--surface-soft)] border border-[var(--line)] text-[13px] font-semibold text-[var(--ink)] hover:opacity-90 transition-opacity"
+              >
+                Message
+              </button>
+            </>
+          )}
+        </div>
       </section>
 
-      {posts.length === 0 ? (
-        <div className="rounded-[18px] border border-[var(--line)] bg-[var(--surface)] p-8 text-center text-sm text-[var(--muted)]">
-          No posts shared yet.
+      {/* Content Tabs */}
+      <div className="mt-6 border-t border-[var(--line)] grid grid-cols-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('all')}
+          aria-label="All posts"
+          aria-pressed={activeTab === 'all'}
+          className={`h-11 grid place-items-center border-b-2 transition-colors ${
+            activeTab === 'all'
+              ? 'border-[var(--ink)] text-[var(--ink)]'
+              : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
+          }`}
+        >
+          <GridIcon className="w-5 h-5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('reels')}
+          aria-label="Reels"
+          aria-pressed={activeTab === 'reels'}
+          className={`h-11 grid place-items-center border-b-2 transition-colors ${
+            activeTab === 'reels'
+              ? 'border-[var(--ink)] text-[var(--ink)]'
+              : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
+          }`}
+        >
+          <ReelsIcon className="w-5 h-5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('photos')}
+          aria-label="Photos"
+          aria-pressed={activeTab === 'photos'}
+          className={`h-11 grid place-items-center border-b-2 transition-colors ${
+            activeTab === 'photos'
+              ? 'border-[var(--ink)] text-[var(--ink)]'
+              : 'border-transparent text-[var(--muted)] hover:text-[var(--ink)]'
+          }`}
+        >
+          <PhotoIcon className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Media Grid */}
+      {filteredPosts.length === 0 ? (
+        <div className="py-12 px-4 text-center text-sm text-[var(--muted)]">
+          {activeTab === 'reels'
+            ? 'No Reels shared yet.'
+            : activeTab === 'photos'
+              ? 'No photos shared yet.'
+              : 'No posts shared yet.'}
         </div>
       ) : (
-        <section className="grid grid-cols-3 gap-1.5 sm:gap-3">
-          {posts.map((post) => (
+        <section className="grid grid-cols-3 gap-0.5 sm:gap-1 pt-0.5">
+          {filteredPosts.map((post) => (
             <button
               key={post.id}
               type="button"
               onClick={() => setActivePost(post)}
-              className="group relative aspect-square rounded-lg sm:rounded-xl overflow-hidden border border-[var(--line)] bg-black text-left"
+              className="group relative aspect-[4/5] overflow-hidden bg-black text-left"
             >
               {post.isVideo && post.video ? (
                 <>
@@ -271,7 +389,7 @@ export default function ProfilePage() {
                     preload="metadata"
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/70 text-white grid place-items-center">
+                  <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 text-white grid place-items-center">
                     <ReelsIcon className="w-3.5 h-3.5" />
                   </span>
                 </>
@@ -284,8 +402,8 @@ export default function ProfilePage() {
                     loading="lazy"
                   />
                   {post.photos?.length > 1 && (
-                    <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/70 text-white text-[10px] font-semibold">
-                      1/{post.photos.length}
+                    <span className="absolute top-2 right-2 text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+                      <CarouselStackIcon className="w-4 h-4" />
                     </span>
                   )}
                 </>

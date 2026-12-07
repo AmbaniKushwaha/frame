@@ -1,4 +1,4 @@
-# Frame React Frontend (`frameUi`)
+# Frame React Frontend (`client`)
 
 React + Vite + Tailwind CSS client for Frame. Communicates with the separately deployed Express backend (`../frame`) via Axios with `withCredentials: true`, session-bound CSRF tokens (`X-CSRF-Token`), and Socket.IO.
 
@@ -27,4 +27,4 @@ React + Vite + Tailwind CSS client for Frame. Communicates with the separately d
 - **Required environment variable on the frontend host:**
   - `VITE_API_BASE_URL` = `https://<your-backend-domain>` (for example `https://frame-api.onrender.com`, no trailing slash).
 
-> Never place MongoDB URIs, `SESSION_SECRET`, SMTP passwords, or `IMAGEKIT_PRIVATE_KEY` in `frameUi/.env` or any `VITE_*` variable—all secrets stay on the Express backend.
+> Never place MongoDB URIs, `SESSION_SECRET`, SMTP passwords, or `IMAGEKIT_PRIVATE_KEY` in `client/.env` or any `VITE_*` variable—all secrets stay on the Express backend.
