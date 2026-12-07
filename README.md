@@ -12,12 +12,12 @@ React + Vite + Tailwind CSS client for Frame. Communicates with the separately d
    ```bash
    cp .env.example .env
    ```
-   Set `VITE_API_BASE_URL=http://localhost:3000` (pointing to your local Express backend).
+   Set `VITE_API_BASE_URL=http://localhost:5000` (pointing to your local Express backend).
 3. Start the backend in `../frame` (`npm run dev`), then start Vite:
    ```bash
    npm run dev
    ```
-   Open `http://localhost:5173`.
+   Open `http://localhost:5173` directly in your browser (note: embedded preview iframes that inject `Content-Security-Policy: script-src 'none'` block client-side JS and Vite HMR).
 
 ## Production Build & Separate Frontend Hosting (Vercel / Netlify / Render Static Site)
 

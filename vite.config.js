@@ -10,6 +10,11 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss()],
     server: {
       port: 5173,
+      strictPort: true,
+      hmr: {
+        protocol: 'ws',
+        port: 5173,
+      },
       proxy: {
         '/api': {
           target: apiTarget,
