@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { API_BASE_URL, apiRequest, setCsrfToken } from '../lib/api';
+import { ensureGoogleInitialized } from '../lib/googleAuth';
 
 const AuthContext = createContext(null);
 
@@ -78,6 +79,11 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     refreshAuth();
   }, [refreshAuth]);
+
+  useEffect(() => {
+    if (!googleClientId) return;
+    ensureGoogleInitialized(googleClientId).catch(() => {});
+  }, [googleClientId]);
 
   useEffect(() => {
     const media =

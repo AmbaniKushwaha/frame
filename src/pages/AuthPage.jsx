@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../lib/api';
+import {
+  clearGoogleCredentialHandler,
+  renderGoogleButton,
+  setGoogleCredentialHandler,
+} from '../lib/googleAuth';
 import { useAuth } from '../context/AuthContext';
 
 export default function AuthPage({ mode }) {
@@ -71,44 +76,20 @@ export default function AuthPage({ mode }) {
       }
     };
 
-    const renderButton = () => {
-      if (cancelled || !window.google?.accounts?.id || !googleSlotRef.current) return;
-      googleSlotRef.current.innerHTML = '';
-      window.google.accounts.id.initialize({
-        client_id: googleClientId,
-        callback: handleCredential,
-      });
-      window.google.accounts.id.renderButton(googleSlotRef.current, {
-        theme: 'outline',
-        size: 'large',
-        width: 320,
-        text: mode === 'register' ? 'signup_with' : 'continue_with',
-      });
-    };
+    setGoogleCredentialHandler(handleCredential);
+    renderGoogleButton(googleSlotRef.current, {
+      clientId: googleClientId,
+      text: mode === 'register' ? 'signup_with' : 'continue_with',
+      isCancelled: () => cancelled,
+    }).catch((err) => {
+      if (!cancelled) {
+        setGoogleError(err?.message || 'Could not load Google Sign-In.');
+      }
+    });
 
-    if (window.google?.accounts?.id) {
-      renderButton();
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    const scriptId = 'google-identity-services-sdk';
-    let script = document.getElementById(scriptId);
-    if (!script) {
-      script = document.createElement('script');
-      script.id = scriptId;
-      script.src = 'https://accounts.google.com/gsi/client';
-      script.async = true;
-      script.defer = true;
-      document.head.appendChild(script);
-    }
-
-    const onLoad = () => renderButton();
-    script.addEventListener('load', onLoad);
     return () => {
       cancelled = true;
-      script.removeEventListener('load', onLoad);
+      clearGoogleCredentialHandler(handleCredential);
     };
   }, [mode, googleClientId, refreshAuth, navigate, showNotice]);
 
